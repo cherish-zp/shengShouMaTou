@@ -1,3 +1,4 @@
+mod accelerator;
 mod binman;
 mod brand;
 mod cloudflare;
@@ -91,6 +92,16 @@ pub fn run() {
             commands::cf_update_hostname,
             commands::cf_get_api_token,
             commands::cf_list_zones_stored,
+            commands::accel_status,
+            commands::accel_set_hosts,
+            commands::accel_refresh_hosts,
+            commands::accel_save_mirrors,
+            commands::accel_test_mirrors,
+            commands::accel_rewrite_url,
+            commands::accel_start_download,
+            commands::accel_cancel_download,
+            commands::accel_set_git_clone,
+            commands::accel_set_download_dir,
         ])
         .build(tauri::generate_context!())
         .expect("error while running tauri application")

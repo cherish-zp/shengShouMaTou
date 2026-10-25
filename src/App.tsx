@@ -11,6 +11,9 @@ import { UpdateBanner } from "@/components/update/update-banner";
 const HomePage = lazy(() =>
   import("@/pages/home-page").then((m) => ({ default: m.HomePage })),
 );
+const AccelPage = lazy(() =>
+  import("@/pages/accel-page").then((m) => ({ default: m.AccelPage })),
+);
 const ServersPage = lazy(() =>
   import("@/pages/servers-page").then((m) => ({ default: m.ServersPage })),
 );
@@ -49,6 +52,14 @@ export default function App() {
                 element={
                   <Suspense fallback={<RouteFallback />}>
                     <ServersPage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/accel"
+                element={
+                  <Suspense fallback={<RouteFallback />}>
+                    <AccelPage />
                   </Suspense>
                 }
               />

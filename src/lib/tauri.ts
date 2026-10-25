@@ -22,6 +22,14 @@ import type {
   TunnelStats,
 } from "@/types/tunnel";
 import type { StorageUsage } from "@/types/storage";
+import type {
+  AccelDone,
+  AccelProgress,
+  AccelStatus,
+  MirrorSource,
+  MirrorTest,
+  RewriteOutcome,
+} from "@/types/accel";
 
 export type { StorageUsage };
 
@@ -30,6 +38,8 @@ export const TUNNEL_LOG_EVENT = "tunnel://log";
 export const TUNNEL_STATS_EVENT = "tunnel://stats";
 export const DEPLOY_PROGRESS_EVENT = "deploy://progress";
 export const DEPLOY_DONE_EVENT = "deploy://done";
+export const ACCEL_PROGRESS_EVENT = "accelerator://progress";
+export const ACCEL_DONE_EVENT = "accelerator://done";
 
 export const api = {
   listTunnels: () => invoke<TunnelConfig[]>("list_tunnels"),
@@ -83,6 +93,25 @@ export const api = {
   clearAllTunnelLogs: () => invoke<number>("clear_all_tunnel_logs"),
   getStorageUsage: () => invoke<StorageUsage>("get_storage_usage"),
   clearCache: () => invoke<number>("clear_cache"),
+
+  // v0.8.0: 网络加速（GitHub hosts / 镜像源 / 加速下载 / git clone / arXiv）
+  accelStatus: () => invoke<AccelStatus>("accel_status"),
+  accelSetHosts: (enabled: boolean) =>
+    invoke<AccelStatus>("accel_set_hosts", { enabled }),
+  accelRefreshHosts: () => invoke<AccelStatus>("accel_refresh_hosts"),
+  accelSaveMirrors: (mirrors: MirrorSource[]) =>
+    invoke<AccelStatus>("accel_save_mirrors", { mirrors }),
+  accelTestMirrors: () => invoke<MirrorTest[]>("accel_test_mirrors"),
+  accelRewriteUrl: (url: string) =>
+    invoke<RewriteOutcome>("accel_rewrite_url", { url }),
+  accelStartDownload: (id: string, url: string, destDir: string) =>
+    invoke<void>("accel_start_download", { id, url, destDir }),
+  accelCancelDownload: (id: string) =>
+    invoke<void>("accel_cancel_download", { id }),
+  accelSetGitClone: (enabled: boolean, mirror?: string) =>
+    invoke<AccelStatus>("accel_set_git_clone", { enabled, mirror }),
+  accelSetDownloadDir: (dir: string) =>
+    invoke<void>("accel_set_download_dir", { dir }),
 };
 
 export function onTunnelState(
@@ -121,6 +150,22 @@ export function onTunnelStats(
   handler: (stats: TunnelStats) => void,
 ): Promise<UnlistenFn> {
   return listen<TunnelStats>(TUNNEL_STATS_EVENT, (event) =>
+    handler(event.payload),
+  );
+}
+
+export function onAccelProgress(
+  handler: (progress: AccelProgress) => void,
+): Promise<UnlistenFn> {
+  return listen<AccelProgress>(ACCEL_PROGRESS_EVENT, (event) =>
+    handler(event.payload),
+  );
+}
+
+export function onAccelDone(
+  handler: (done: AccelDone) => void,
+): Promise<UnlistenFn> {
+  return listen<AccelDone>(ACCEL_DONE_EVENT, (event) =>
     handler(event.payload),
   );
 }

@@ -29,6 +29,10 @@
   - **bore**：任意 TCP 服务（SSH、远程桌面、数据库…）→ `bore.pub:端口`
 - **多隧道管理** — 状态一目了然，公网地址一键复制 / 扫码分享，实时日志与错误摘要
 - **断线自动重连** — 指数退避重试，状态实时同步到界面与系统托盘
+- **开发者网络加速**（v0.8.0）— 大陆访问 GitHub / arXiv 的合法镜像加速：
+  - GitHub hosts 优选（GitHub520 每日更新，一键开/关、可完整还原）
+  - 镜像源管理（内置 + 自定义，一键测速）、加速下载器（release / raw / arXiv PDF，多源自动回退）
+  - git clone 镜像改写（默认关、一键还原）、arXiv 链接改写与学习资源导航（NSTL 文献传递、Unpaywall、DOAJ 等合法渠道）
 - **为 VPS 用户准备的更多能力**（路线图）— SSH 一键部署 frp 服务端，自定义域名 + 泛解析，把隧道架在自己的服务器上
 - **精美原生体验** — Tauri 2 构建，安装包小、内存占用低；暗色/亮色双主题、中英双语、系统托盘、开机自启
 
@@ -59,6 +63,7 @@ npm run tauri build  # 打包
 - [x] M1：免服务器双引擎（cloudflared + bore）、隧道管理、托盘、双主题、i18n
 - [x] M2：VPS 一键部署 frp 服务端（SSH）、frpc 配置导入、一键诊断、自定义域名
 - [x] M3：访问鉴权（密码 / IP 白名单）、流量统计图表、品牌应用图标与三平台 CI
+- [x] M4：开发者网络加速 — GitHub hosts 优选、镜像源管理、加速下载器、git clone 镜像、arXiv 加速与学习资源导航
 - [ ] 签名公证 — 流程就绪（[docs/RELEASE.md](docs/RELEASE.md)），待开发者账号
 - [ ] 之后：P2P 直连（iroh）、智能 dev server 发现、CLI（`pier 5000`）、Linux 版
 

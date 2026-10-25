@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
-import { CircleHelp, Home, Moon, Server, Settings, Sun } from "lucide-react";
+import { CircleHelp, Home, Moon, Server, Settings, Sun, Zap } from "lucide-react";
 import { useTheme } from "next-themes";
 
 import { PierLogo } from "@/components/pier-logo";
@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 const NAV_ITEMS = [
   { to: "/", icon: Home, labelKey: "nav.tunnels" },
   { to: "/servers", icon: Server, labelKey: "nav.servers" },
+  { to: "/accel", icon: Zap, labelKey: "nav.accel" },
   { to: "/help", icon: CircleHelp, labelKey: "nav.help" },
   { to: "/settings", icon: Settings, labelKey: "nav.settings" },
 ] as const;

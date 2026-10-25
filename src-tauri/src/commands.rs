@@ -933,6 +933,94 @@ pub async fn cf_deprovision(
     Ok(())
 }
 
+// ---------------------------------------------------------------------------
+// Network accelerator (v0.8.0) — GitHub hosts / mirrors / downloads / git
+// ---------------------------------------------------------------------------
+
+use crate::accelerator;
+use crate::models::{AccelStatus, MirrorSource, MirrorTest, RewriteOutcome};
+
+#[tauri::command]
+pub async fn accel_status(app: AppHandle) -> Result<AccelStatus, String> {
+    Ok(accelerator::status(&app))
+}
+
+/// 开/关 GitHub hosts 加速（开启会拉取 GitHub520 最新数据并请求管理员
+/// 授权写入系统 hosts；关闭整块移除）。
+#[tauri::command]
+pub async fn accel_set_hosts(app: AppHandle, enabled: bool) -> Result<AccelStatus, String> {
+    accelerator::set_hosts_enabled(enabled).await?;
+    Ok(accelerator::status(&app))
+}
+
+/// 刷新已开启的 hosts 区块（拉最新 GitHub520 数据替换）。
+#[tauri::command]
+pub async fn accel_refresh_hosts(app: AppHandle) -> Result<AccelStatus, String> {
+    accelerator::refresh_hosts().await?;
+    Ok(accelerator::status(&app))
+}
+
+/// 保存镜像源列表（含增删/启停/自定义）。
+#[tauri::command]
+pub async fn accel_save_mirrors(
+    app: AppHandle,
+    mirrors: Vec<MirrorSource>,
+) -> Result<AccelStatus, String> {
+    accelerator::save_mirrors(&app, mirrors)?;
+    Ok(accelerator::status(&app))
+}
+
+/// 并发测速全部镜像源。
+#[tauri::command]
+pub async fn accel_test_mirrors(app: AppHandle) -> Result<Vec<MirrorTest>, String> {
+    let mirrors = accelerator::status(&app).mirrors;
+    Ok(accelerator::test_mirrors(&mirrors).await)
+}
+
+/// URL 改写预览：GitHub 链接按镜像展开候选；arXiv 链接给中科院镜像。
+#[tauri::command]
+pub async fn accel_rewrite_url(app: AppHandle, url: String) -> Result<RewriteOutcome, String> {
+    let mirrors = accelerator::status(&app).mirrors;
+    Ok(accelerator::rewrite_url(&mirrors, &url))
+}
+
+/// 启动后台加速下载（进度走 `accelerator://progress`，结果走
+/// `accelerator://done`）。`id` 由前端生成（uuid），用于事件路由与取消。
+#[tauri::command]
+pub async fn accel_start_download(
+    app: AppHandle,
+    id: String,
+    url: String,
+    dest_dir: String,
+) -> Result<(), String> {
+    accelerator::start_download(&app, &id, &url, &dest_dir)
+}
+
+/// 取消进行中的下载（幂等）。
+#[tauri::command]
+pub async fn accel_cancel_download(id: String) -> Result<(), String> {
+    accelerator::cancel_download(&id);
+    Ok(())
+}
+
+/// 开/关 git clone 镜像改写（全局 insteadOf；开启需选择非直连镜像）。
+#[tauri::command]
+pub async fn accel_set_git_clone(
+    app: AppHandle,
+    enabled: bool,
+    mirror: Option<String>,
+) -> Result<AccelStatus, String> {
+    accelerator::set_git_clone(enabled, mirror.as_deref())?;
+    Ok(accelerator::status(&app))
+}
+
+/// 记住上次使用的下载目录。
+#[tauri::command]
+pub async fn accel_set_download_dir(app: AppHandle, dir: String) -> Result<(), String> {
+    accelerator::save_download_dir(&app, &dir);
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

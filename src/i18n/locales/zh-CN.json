@@ -5,6 +5,7 @@
   "nav": {
     "tunnels": "隧道",
     "servers": "服务器",
+    "accel": "加速",
     "settings": "设置",
     "help": "帮助"
   },
@@ -416,6 +417,86 @@
           "若反复出现，尝试对服务器重新「部署 / 升级」"
         ]
       }
+    }
+  },
+  "accel": {
+    "title": "网络加速",
+    "subtitle": "合法镜像生态内的 GitHub 与 arXiv 访问加速（不含代理/翻墙能力）",
+    "hosts": {
+      "title": "GitHub hosts 加速",
+      "description": "套用 GitHub520 每日更新的优选 IP 加速 GitHub 网页与 git 访问。写入系统 hosts 需要管理员授权，关闭时自动还原，不影响 hosts 中的其他内容。",
+      "updatedAt": "数据时间 {{time}}",
+      "entries": "{{count}} 条域名映射",
+      "offHint": "未开启。开启后 GitHub 网页打开更快、clone 更稳。",
+      "refresh": "更新 hosts",
+      "refreshing": "正在更新…",
+      "busy": "正在请求管理员授权（可能弹出密码框）…",
+      "enabledToast": "GitHub hosts 加速已开启",
+      "disabledToast": "已关闭并还原 hosts",
+      "refreshedToast": "hosts 数据已更新",
+      "failedToast": "hosts 操作失败"
+    },
+    "mirrors": {
+      "title": "镜像源",
+      "description": "加速下载使用的公共镜像，按顺序自动回退（直连垫底）；可添加自定义源，模板需含 {url} 占位符。",
+      "direct": "直连",
+      "latency": "{{ms}} ms",
+      "unreachable": "不可达",
+      "remove": "删除",
+      "fallbackHint": "镜像站域名经常更换，失效时可测速排查或增删。",
+      "test": "测速",
+      "testing": "测速中…",
+      "addName": "名称",
+      "addTemplate": "模板，如 https://example.com/{url}",
+      "add": "添加",
+      "addRequires": "请填写名称与模板",
+      "addTemplateHint": "模板需含 {url} 占位符（或以 / 结尾自动补全）",
+      "addDuplicate": "该镜像源已存在"
+    },
+    "download": {
+      "title": "加速下载",
+      "description": "粘贴 GitHub release / raw / archive 链接或 arXiv PDF 链接，镜像优先、直连兜底，失败自动换源。",
+      "urlPlaceholder": "https://github.com/owner/repo/releases/download/… 或 https://arxiv.org/pdf/…",
+      "start": "下载",
+      "chooseDir": "选择目录",
+      "noDir": "尚未选择下载目录",
+      "unsupported": "仅支持 GitHub 与 arXiv 链接",
+      "preview": "加速链接预览（点击复制）",
+      "copy": "复制",
+      "copied": "已复制到剪贴板",
+      "dirRequired": "请先选择下载目录",
+      "cancel": "取消",
+      "done": "下载完成",
+      "cancelled": "已取消下载",
+      "failed": "下载失败"
+    },
+    "git": {
+      "title": "Git clone 加速",
+      "description": "写入全局 git 配置（url.insteadOf），命令行的 git clone / fetch 自动改走所选镜像。推送与私有仓库可能不受镜像支持，默认关闭，一键还原。",
+      "offHint": "未开启。开启后所有 git clone/pull 自动走镜像。",
+      "noMirror": "没有可用的克隆镜像（请先在镜像源中启用一个非直连源）",
+      "enabledToast": "git clone 加速已开启",
+      "disabledToast": "已关闭并还原 git 配置",
+      "failedToast": "git 配置操作失败"
+    },
+    "study": {
+      "title": "arXiv 与学习资源",
+      "description": "粘贴 arXiv 链接自动改写到中科院镜像（下载 PDF 更快）；下方为合法获取英文文献的常用渠道。",
+      "arxivPlaceholder": "https://arxiv.org/abs/2401.12345",
+      "open": "打开",
+      "copy": "复制",
+      "nstlTitle": "NSTL 文献传递",
+      "nstlDesc": "国家科技图书文献中心：个人免费注册，24 小时内邮箱送达付费论文全文",
+      "unpaywallTitle": "Unpaywall",
+      "unpaywallDesc": "浏览器插件，自动找到论文的合法开放获取版本",
+      "doajTitle": "DOAJ",
+      "doajDesc": "开放获取期刊目录，检索高质量 OA 期刊全文",
+      "scholarTitle": "Google Scholar 镜像",
+      "scholarDesc": "学术搜索入口（社区维护镜像）",
+      "oaButtonTitle": "Open Access Button",
+      "oaButtonDesc": "遇到付费墙时帮你寻找合法免费全文",
+      "arxivTitle": "arXiv",
+      "arxivDesc": "物理 / 数学 / 计算机预印本平台，论文免费合法下载"
     }
   },
   "settings": {

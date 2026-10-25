@@ -5,6 +5,7 @@
   "nav": {
     "tunnels": "Tunnels",
     "servers": "Servers",
+    "accel": "Boost",
     "settings": "Settings",
     "help": "Help"
   },
@@ -416,6 +417,86 @@
           "If it keeps happening, run “Deploy / Upgrade” for the server again"
         ]
       }
+    }
+  },
+  "accel": {
+    "title": "Network Boost",
+    "subtitle": "GitHub & arXiv acceleration via legal mirror ecosystems (no proxy/VPN capability)",
+    "hosts": {
+      "title": "GitHub hosts boost",
+      "description": "Applies GitHub520's daily-updated best IPs to speed up GitHub pages and git access. Writing the system hosts needs admin approval; turning it off restores everything and never touches other hosts entries.",
+      "updatedAt": "Data updated {{time}}",
+      "entries": "{{count}} domain entries",
+      "offHint": "Off. Turn on for faster GitHub pages and more stable clones.",
+      "refresh": "Refresh hosts",
+      "refreshing": "Refreshing…",
+      "busy": "Requesting administrator privileges (a password prompt may appear)…",
+      "enabledToast": "GitHub hosts boost enabled",
+      "disabledToast": "Disabled and hosts restored",
+      "refreshedToast": "Hosts data refreshed",
+      "failedToast": "Hosts operation failed"
+    },
+    "mirrors": {
+      "title": "Mirror sources",
+      "description": "Public mirrors used for accelerated downloads, tried in order with direct as the last resort; add your own with a {url} placeholder template.",
+      "direct": "Direct",
+      "latency": "{{ms}} ms",
+      "unreachable": "Unreachable",
+      "remove": "Remove",
+      "fallbackHint": "Mirror domains change often — test latency to diagnose, then edit the list.",
+      "test": "Test latency",
+      "testing": "Testing…",
+      "addName": "Name",
+      "addTemplate": "Template, e.g. https://example.com/{url}",
+      "add": "Add",
+      "addRequires": "Name and template are both required",
+      "addTemplateHint": "The template needs a {url} placeholder (or a trailing / to auto-complete)",
+      "addDuplicate": "This mirror already exists"
+    },
+    "download": {
+      "title": "Accelerated download",
+      "description": "Paste a GitHub release / raw / archive link or an arXiv PDF link — mirrors first, direct fallback, automatic retry across sources.",
+      "urlPlaceholder": "https://github.com/owner/repo/releases/download/… or https://arxiv.org/pdf/…",
+      "start": "Download",
+      "chooseDir": "Choose folder",
+      "noDir": "No download folder selected yet",
+      "unsupported": "Only GitHub and arXiv links are supported",
+      "preview": "Accelerated link preview (click to copy)",
+      "copy": "Copy",
+      "copied": "Copied to clipboard",
+      "dirRequired": "Choose a download folder first",
+      "cancel": "Cancel",
+      "done": "Download complete",
+      "cancelled": "Download cancelled",
+      "failed": "Download failed"
+    },
+    "git": {
+      "title": "Git clone boost",
+      "description": "Writes a global git url.insteadOf rule so git clone / fetch go through the selected mirror automatically. Pushes and private repos may not be supported by mirrors — off by default, one click to restore.",
+      "offHint": "Off. Turn on to route every git clone/pull through the mirror.",
+      "noMirror": "No clone mirror available (enable a non-direct mirror first)",
+      "enabledToast": "git clone boost enabled",
+      "disabledToast": "Disabled and git config restored",
+      "failedToast": "git config operation failed"
+    },
+    "study": {
+      "title": "arXiv & learning resources",
+      "description": "Paste an arXiv link to rewrite it to the CAS mirror (faster PDFs); below are legal channels for English papers.",
+      "arxivPlaceholder": "https://arxiv.org/abs/2401.12345",
+      "open": "Open",
+      "copy": "Copy",
+      "nstlTitle": "NSTL document delivery",
+      "nstlDesc": "National Science Library: free personal signup, paid papers delivered to your inbox within 24h",
+      "unpaywallTitle": "Unpaywall",
+      "unpaywallDesc": "Browser extension that finds legal open-access versions of papers",
+      "doajTitle": "DOAJ",
+      "doajDesc": "Directory of open-access journals with quality full-text papers",
+      "scholarTitle": "Google Scholar mirror",
+      "scholarDesc": "Academic search entry (community-maintained mirror)",
+      "oaButtonTitle": "Open Access Button",
+      "oaButtonDesc": "Finds legal free full text when you hit a paywall",
+      "arxivTitle": "arXiv",
+      "arxivDesc": "Physics / math / CS preprints — free and legal downloads"
     }
   },
   "settings": {
