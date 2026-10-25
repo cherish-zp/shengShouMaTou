@@ -570,20 +570,26 @@ export function AddTunnelDialog({
 
             {/* Name: hidden for fixed-hostname tunnels — the backend names
                 them after the provisioned hostname. */}
-            {!useCfNamed ? (
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="tunnel-name">{t("add.name")}</Label>
-                <Input
-                  id="tunnel-name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={t("add.namePlaceholder", {
-                    port: localPort || parsedPort || "",
-                  })}
-                />
-              </div>
-            ) : null}
-            <div className="grid grid-cols-[1fr_120px] gap-3">
+            {/* 名称/主机/端口一行三列；固定域名模式无名称字段时退化为两列。 */}
+            <div
+              className={cn(
+                "grid gap-3",
+                useCfNamed ? "grid-cols-[1fr_104px]" : "grid-cols-[1fr_1.15fr_104px]",
+              )}
+            >
+              {!useCfNamed ? (
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="tunnel-name">{t("add.name")}</Label>
+                  <Input
+                    id="tunnel-name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder={t("add.namePlaceholder", {
+                      port: localPort || parsedPort || "",
+                    })}
+                  />
+                </div>
+              ) : null}
               <div className="flex flex-col gap-2">
                 <Label htmlFor="tunnel-host">{t("add.localHost")}</Label>
                 <Input
@@ -593,9 +599,6 @@ export function AddTunnelDialog({
                   className="font-mono"
                   spellCheck={false}
                 />
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {t("add.localHostHint")}
-                </p>
               </div>
               <div className="flex flex-col gap-2">
                 <Label htmlFor="tunnel-port">{t("add.localPort")}</Label>
@@ -615,6 +618,9 @@ export function AddTunnelDialog({
                 />
               </div>
             </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {t("add.localHostHint")}
+            </p>
             {portError ? (
               <p className="text-xs text-destructive">{t("add.portRequired")}</p>
             ) : null}
