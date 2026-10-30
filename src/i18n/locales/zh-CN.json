@@ -497,6 +497,29 @@
       "oaButtonDesc": "遇到付费墙时帮你寻找合法免费全文",
       "arxivTitle": "arXiv",
       "arxivDesc": "物理 / 数学 / 计算机预印本平台，论文免费合法下载"
+    },
+    "ech": {
+      "title": "ECH 站点加速",
+      "description": "对被 SNI 阻断的站点（如 linux.do）做本地 ECH 加密转发，免代理直连。开启需要一次管理员授权（装本地证书 + 写 hosts + 监听本地端口），关闭自动还原。",
+      "running": "运行中",
+      "stateRunning": "引擎监听 {{listen}}",
+      "stateIdle": "引擎未运行",
+      "stateCerts": "本地证书{{ready, select(true){就绪} other{未生成}}}",
+      "stateHosts": "hosts 接管{{present, select(true){已写入} other{未写入}}}",
+      "addPlaceholder": "添加域名，如 linux.do（需站点支持 ECH）",
+      "add": "添加",
+      "addHint": "添加时会探测该域名的 ECH 可用性（DoH 必须能返回 ech 参数）；域名变更会自动重签本地证书并被运行中的引擎热加载。",
+      "domainAdded": "已添加 {{domain}}（DoH：{{endpoint}}）",
+      "domainRejected": "无法添加 {{domain}}",
+      "noEchHint": "该域名未发布 ECH 配置，或当前网络下所有 DoH 端点都拿不到（若开着代理请关闭后重试）",
+      "removeDomain": "移除 {{domain}}",
+      "uninstall": "彻底卸载",
+      "uninstallHint": "停止引擎、还原 hosts 并从系统证书库删除本地 CA",
+      "uninstalledToast": "已彻底卸载（hosts 已还原、本地 CA 已删除）",
+      "toggling": "正在请求管理员授权（可能弹出密码框）…",
+      "enabledToast": "ECH 加速已开启",
+      "disabledToast": "ECH 加速已关闭并还原 hosts",
+      "failedToast": "ECH 操作失败"
     }
   },
   "settings": {

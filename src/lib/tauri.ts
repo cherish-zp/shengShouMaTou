@@ -26,6 +26,8 @@ import type {
   AccelDone,
   AccelProgress,
   AccelStatus,
+  EchDomainProbe,
+  EchStatus,
   MirrorSource,
   MirrorTest,
   RewriteOutcome,
@@ -112,6 +114,18 @@ export const api = {
     invoke<AccelStatus>("accel_set_git_clone", { enabled, mirror }),
   accelSetDownloadDir: (dir: string) =>
     invoke<void>("accel_set_download_dir", { dir }),
+
+  // v0.9.0: ECH 站点加速（SNI 阻断站点的免代理访问）
+  echStatus: () => invoke<EchStatus>("ech_status"),
+  echAddDomain: (domain: string) =>
+    invoke<EchDomainProbe>("ech_add_domain", { domain }),
+  echRemoveDomain: (domain: string) =>
+    invoke<EchStatus>("ech_remove_domain", { domain }),
+  echSetEnabled: (enabled: boolean) =>
+    invoke<EchStatus>("ech_set_enabled", { enabled }),
+  echUninstall: () => invoke<EchStatus>("ech_uninstall"),
+  echProbeDoh: (domain: string) =>
+    invoke<MirrorTest[]>("ech_probe_doh", { domain }),
 };
 
 export function onTunnelState(

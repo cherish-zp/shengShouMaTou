@@ -25,9 +25,11 @@ tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # tokio 运行时本体由 tauri 的 async_runtime 提供；这里只声明应用代码实际
-# 用到的 API 面（engine/forwarder/tray/providers/ssh/util）：spawn、
-# select!、#[tokio::test]、进程、TCP/UDP、定时器、异步文件 IO 与同步原语。
-tokio = { version = "1.53.2", features = ["rt", "macros", "io-util", "net", "time", "fs", "process", "sync"] }
+# 用到的 API 面（engine/forwarder/tray/providers/ssh/util + ech daemon 的
+# 独立运行时）：spawn、select!、#[tokio::test]、进程、TCP/UDP、定时器、
+# 异步文件 IO 与同步原语；rt-multi-thread 供 --ech-accel-daemon headless
+# 模式自建多线程运行时（不初始化 Tauri）。
+tokio = { version = "1.53.2", features = ["rt", "rt-multi-thread", "macros", "io-util", "net", "time", "fs", "process", "sync"] }
 uuid = { version = "1.27.0", features = ["v4"] }
 dirs = "7.0.0"
 chrono = { version = "0.4.45", features = ["serde"] }
@@ -54,6 +56,21 @@ tauri-plugin-process = "2.4.0"
 # 设置页手动导入引擎的文件选择框（版本对齐现有插件系；npm 侧
 # @tauri-apps/plugin-dialog 由前端安装）。
 tauri-plugin-dialog = "2"
+
+# ECH 站点加速（v0.9.0）：rustls 0.23 的 ECH API（EchConfig/EchMode，RFC 9849）
+# 无需 feature 开关，但 HPKE 套件必须用 aws_lc_rs provider；hyper 做 TLS 终结
+# 反代；rcgen 证书工厂；hickory-proto 解析 HTTPS RR（type 65）取 ECHConfig。
+rustls = { version = "0.23.46", default-features = false, features = ["aws_lc_rs", "std", "tls12", "logging"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs"] }
+hyper = { version = "1", features = ["full"] }
+hyper-util = { version = "0.1", features = ["full"] }
+http-body-util = "0.1"
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "pem", "aws_lc_rs"] }
+hickory-proto = "0.25"
+# ECH 出站的真证书校验根库（静态 Mozilla 根，跨平台一致）与 rcgen 的
+# 证书有效期类型（time::OffsetDateTime）。
+webpki-roots = "0.26"
+time = { version = "0.3", default-features = false, features = ["std"] }
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

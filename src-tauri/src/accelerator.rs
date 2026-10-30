@@ -40,8 +40,13 @@ pub const ACCEL_DONE_EVENT: &str = "accelerator://done";
 
 // --- hosts 区块标记 ---------------------------------------------------------
 // 只管理 BEGIN..END 之间的内容；删除时整块移除，区块外的任何行原样保留。
+// GitHub hosts 加速与 ECH 加速各用一个标记区块，互不干扰。
 const HOSTS_BLOCK_BEGIN: &str = "# BEGIN sheng-shou-ma-tou github-accel (pier)";
 const HOSTS_BLOCK_END: &str = "# END sheng-shou-ma-tou github-accel (pier)";
+
+/// ECH 加速的 hosts 区块标记（ech/proxy 监听地址指向的域名列表）。
+pub const ECH_HOSTS_BLOCK_BEGIN: &str = "# BEGIN sheng-shou-ma-tou ech-accel (pier)";
+pub const ECH_HOSTS_BLOCK_END: &str = "# END sheng-shou-ma-tou ech-accel (pier)";
 
 /// GitHub520 hosts 的获取渠道（有序回退）：先直连/CDN，再走镜像前缀 ——
 /// 与「加速器本身」解耦：即使 hosts 未开启也能拉到最新数据（jsDelivr 在
@@ -176,22 +181,20 @@ fn hosts_path() -> PathBuf {
     }
 }
 
-fn read_hosts() -> Result<String, String> {
+/// 读取系统 hosts 全文（GitHub 加速与 ECH 加速共用；ECH 命令层复用）。
+pub fn read_hosts() -> Result<String, String> {
     std::fs::read_to_string(hosts_path())
         .map_err(|e| format!("无法读取系统 hosts 文件（{}）：{e}", hosts_path().display()))
 }
 
-/// 移除我们的整个标记区块（含 BEGIN/END 标记行）；区块外原样保留。
-/// 纯函数，便于单测。
-pub fn remove_hosts_block(content: &str) -> String {
+/// 移除指定标记区块（含 BEGIN/END 标记行）；区块外原样保留。纯函数。
+pub fn remove_marked_block(content: &str, begin_marker: &str, end_marker: &str) -> String {
     let mut lines: Vec<&str> = content.lines().collect();
-    let begin = lines.iter().position(|l| l.trim() == HOSTS_BLOCK_BEGIN);
-    let end = lines
-        .iter()
-        .rposition(|l| l.trim() == HOSTS_BLOCK_END);
+    let begin = lines.iter().position(|l| l.trim() == begin_marker);
+    let end = lines.iter().rposition(|l| l.trim() == end_marker);
     if let (Some(b), Some(e)) = (begin, end) {
         if b <= e {
-            // 区块整段删除；BLOCK_END 之后若是空行紧邻区块则一并去掉一行，
+            // 区块整段删除；END 之后若是空行紧邻区块则一并去掉一行，
             // 避免反复开关累积空行。
             let after = if lines.get(e + 1).map(|l| l.trim().is_empty()) == Some(true) {
                 e + 2
@@ -216,9 +219,9 @@ fn build_hosts_block(inner: &str) -> String {
     )
 }
 
-/// 在 hosts 内容末尾插入（或替换）我们的区块。
-fn insert_hosts_block(content: &str, block: &str) -> String {
-    let mut base = remove_hosts_block(content);
+/// 在 hosts 内容末尾插入（或替换）指定标记区块。
+fn insert_marked_block(content: &str, block: &str, begin_marker: &str, end_marker: &str) -> String {
+    let mut base = remove_marked_block(content, begin_marker, end_marker);
     if !base.is_empty() && !base.ends_with('\n') {
         base.push('\n');
     }
@@ -228,9 +231,51 @@ fn insert_hosts_block(content: &str, block: &str) -> String {
     base
 }
 
-/// 区块是否已写入。
+/// 在 hosts 内容末尾插入（或替换）GitHub 加速区块。
+fn insert_hosts_block(content: &str, block: &str) -> String {
+    insert_marked_block(content, block, HOSTS_BLOCK_BEGIN, HOSTS_BLOCK_END)
+}
+
+/// 移除 GitHub 加速区块（薄包装，set_hosts_enabled 等沿用旧名）。
+fn remove_hosts_block(content: &str) -> String {
+    remove_marked_block(content, HOSTS_BLOCK_BEGIN, HOSTS_BLOCK_END)
+}
+
+/// 区块是否已写入（指定标记）。
+fn marked_block_present(content: &str, begin_marker: &str) -> bool {
+    content.lines().any(|l| l.trim() == begin_marker)
+}
+
+/// 生成 ECH 加速的 hosts 区块内容：`127.211.73.84 <域名>` 逐行。
+pub fn build_ech_hosts_block(domains: &[String]) -> String {
+    let mut body = String::from("## 本地 ECH 接管：域名 → 本地反代（圣手码头）\n");
+    for d in domains {
+        body.push_str(&format!("{ECH_LISTEN_IP_ALIAS} {d}\n"));
+    }
+    format!("{ECH_HOSTS_BLOCK_BEGIN}\n{body}{ECH_HOSTS_BLOCK_END}")
+}
+
+/// 移除 hosts 内容里的 ECH 区块。
+pub fn remove_ech_hosts_block(content: &str) -> String {
+    remove_marked_block(content, ECH_HOSTS_BLOCK_BEGIN, ECH_HOSTS_BLOCK_END)
+}
+
+/// 在 hosts 内容末尾插入（或替换）ECH 区块。
+pub fn insert_ech_hosts_block(content: &str, domains: &[String]) -> String {
+    insert_marked_block(
+        content,
+        &build_ech_hosts_block(domains),
+        ECH_HOSTS_BLOCK_BEGIN,
+        ECH_HOSTS_BLOCK_END,
+    )
+}
+
+/// ECH 接管地址（ech/mod.rs 的常量，这里 re-export 供区块构造用）。
+const ECH_LISTEN_IP_ALIAS: &str = crate::ech::ECH_LISTEN_IP;
+
+/// GitHub 加速区块是否已写入（薄包装，复用通用判定）。
 fn hosts_block_present(content: &str) -> bool {
-    content.lines().any(|l| l.trim() == HOSTS_BLOCK_BEGIN)
+    marked_block_present(content, HOSTS_BLOCK_BEGIN)
 }
 
 /// 从区块内容解析 GitHub520 的 `# Update time: ...` 行（数据新鲜度展示）。
@@ -358,7 +403,8 @@ pub async fn refresh_hosts() -> Result<(), String> {
 }
 
 /// 提权写入完整 hosts 内容：先落临时文件，再以平台机制复制过去。
-fn write_hosts_elevated(new_content: &str) -> Result<(), String> {
+/// （ECH 命令层复用：域名增删时同步 hosts 区块。）
+pub fn write_hosts_elevated(new_content: &str) -> Result<(), String> {
     let tmp_dir = std::env::temp_dir();
     let tmp = tmp_dir.join("pier-hosts.tmp");
     std::fs::write(&tmp, new_content)
@@ -406,7 +452,8 @@ fn write_hosts_elevated(new_content: &str) -> Result<(), String> {
 }
 
 /// 执行提权命令并把失败翻译成中文（用户取消 / 命令缺失 / 其他错误）。
-fn run_elevated_command(program: &str, args: &[&str], what: &str) -> Result<(), String> {
+/// ECH 加速（ech/platform.rs）复用同一提权命令层。
+pub fn run_elevated_command(program: &str, args: &[&str], what: &str) -> Result<(), String> {
     let output = std::process::Command::new(program)
         .args(args)
         .output()

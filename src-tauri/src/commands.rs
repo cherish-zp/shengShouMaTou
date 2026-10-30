@@ -1021,6 +1021,215 @@ pub async fn accel_set_download_dir(app: AppHandle, dir: String) -> Result<(), S
     Ok(())
 }
 
+// ---------------------------------------------------------------------------
+// ECH 站点加速 (v0.9.0) — SNI 阻断站点的免代理访问
+// ---------------------------------------------------------------------------
+
+use crate::ech;
+use crate::ech::daemon as ech_daemon;
+use crate::ech::platform as ech_platform;
+use crate::models::{EchDomainProbe, EchStatus};
+
+fn ech_data_dir(app: &AppHandle) -> PathBuf {
+    app.path()
+        .app_data_dir()
+        .unwrap_or_else(|_| std::env::temp_dir())
+}
+
+fn ech_listen_summary() -> String {
+    ech_platform::listen_summary()
+}
+
+/// 汇总 ECH 状态（真值：daemon 探测 + hosts 文件 + 证书文件）。
+fn ech_status_impl(app: &AppHandle) -> EchStatus {
+    let data_dir = ech_data_dir(app);
+    let settings = ech::load_settings(&data_dir);
+    let hosts_now = accelerator::read_hosts().unwrap_or_default();
+    let hosts_present = hosts_now
+        .lines()
+        .any(|l| l.trim() == accelerator::ECH_HOSTS_BLOCK_BEGIN);
+    let ech_dir = ech::ech_dir(&data_dir);
+    // 证书就绪 = 内容可读（CA + leaf，比 exists 更强：文件损坏能被状态暴露）。
+    let certs_ready = ech::certs::read_ca_pem(&ech_dir)
+        .and_then(|_| ech::certs::read_server_pem(&ech_dir))
+        .is_ok();
+    EchStatus {
+        enabled: settings.enabled,
+        listening: false, // async 包装层填充探测结果
+        pid: ech_daemon::read_pid(&ech_dir),
+        certs_ready,
+        hosts_present,
+        domains: settings.domains,
+        custom_doh: settings.custom_doh_endpoints,
+        listen: ech_listen_summary(),
+    }
+}
+
+#[tauri::command]
+pub async fn ech_status(app: AppHandle) -> Result<EchStatus, String> {
+    let mut status = ech_status_impl(&app);
+    status.listening = ech_daemon::probe_listening().await;
+    Ok(status)
+}
+
+/// 添加加速域名（带 ECH 可用性预检：DoH 必须能拿到 ech 参数）。
+#[tauri::command]
+pub async fn ech_add_domain(app: AppHandle, domain: String) -> Result<EchDomainProbe, String> {
+    let normalized = ech::normalize_domain(&domain)?;
+    let data_dir = ech_data_dir(&app);
+    let mut settings = ech::load_settings(&data_dir);
+    if settings.domains.contains(&normalized) {
+        return Err(format!("{normalized} 已在加速列表中"));
+    }
+    // 预检：逐端点找能返回 ech 参数的 DoH。
+    let endpoints = ech::load_doh_endpoints(&data_dir);
+    let probes = ech::doh::probe_endpoints(&endpoints, &normalized).await;
+    let ok_probe = probes.iter().find(|p| p.ok);
+    if ok_probe.is_some() {
+        settings.domains.push(normalized.clone());
+        ech::save_settings(&data_dir, &settings)?;
+        ech::write_domains_file(&data_dir, &settings.domains)?;
+        // 证书需含新域名（daemon 热重载）；已开启时 hosts 区块同步更新。
+        ech::certs::ensure_certs(&ech::ech_dir(&data_dir), &settings.domains)?;
+        if settings.enabled {
+            ech_apply_hosts_block(&app, &settings.domains).await?;
+        }
+    }
+    Ok(EchDomainProbe {
+        domain: normalized,
+        ech_available: ok_probe.is_some(),
+        used_endpoint: ok_probe.map(|p| p.name.clone()),
+        error: probes
+            .iter()
+            .find(|p| !p.ok)
+            .and_then(|p| p.error.clone()),
+    })
+}
+
+/// 移除加速域名。
+#[tauri::command]
+pub async fn ech_remove_domain(app: AppHandle, domain: String) -> Result<EchStatus, String> {
+    let normalized = ech::normalize_domain(&domain)?;
+    let data_dir = ech_data_dir(&app);
+    let mut settings = ech::load_settings(&data_dir);
+    settings.domains.retain(|d| d != &normalized);
+    if settings.domains.is_empty() {
+        return Err("至少保留一个域名；如需完全停止请关闭加速开关".into());
+    }
+    ech::save_settings(&data_dir, &settings)?;
+    ech::write_domains_file(&data_dir, &settings.domains)?;
+    ech::certs::ensure_certs(&ech::ech_dir(&data_dir), &settings.domains)?;
+    if settings.enabled {
+        ech_apply_hosts_block(&app, &settings.domains).await?;
+    }
+    let mut status = ech_status_impl(&app);
+    status.listening = ech_daemon::probe_listening().await;
+    Ok(status)
+}
+
+/// 生成含 ECH 区块的 hosts 临时文件并提权写入（域名增删时同步）。
+async fn ech_apply_hosts_block(app: &AppHandle, domains: &[String]) -> Result<(), String> {
+    let _ = app; // 提权命令不依赖 AppHandle；保留签名便于未来日志/事件。
+    let content = accelerator::read_hosts()?;
+    let new_content = accelerator::insert_ech_hosts_block(&content, domains);
+    accelerator::write_hosts_elevated(&new_content)
+}
+
+/// hosts 临时文件落点（提权命令引用）。
+fn write_hosts_tmp(content: &str) -> Result<PathBuf, String> {
+    let tmp = std::env::temp_dir().join(format!("pier-ech-hosts-{}.tmp", std::process::id()));
+    std::fs::write(&tmp, content).map_err(|e| format!("写入临时 hosts 失败：{e}"))?;
+    Ok(tmp)
+}
+
+/// 开/关 ECH 加速（一次提权完成 alias + hosts + CA 信任 + daemon spawn）。
+#[tauri::command]
+pub async fn ech_set_enabled(app: AppHandle, enabled: bool) -> Result<EchStatus, String> {
+    let data_dir = ech_data_dir(&app);
+    let ech_dir = ech::ech_dir(&data_dir);
+    let mut settings = ech::load_settings(&data_dir);
+
+    if enabled {
+        if settings.domains.is_empty() {
+            return Err("加速域名列表为空".into());
+        }
+        // 1. 证书就绪（CA 首次生成 / leaf 按域名重签）。
+        ech::certs::ensure_certs(&ech_dir, &settings.domains)?;
+        // 2. 域名列表文件（daemon 启动读取）。
+        ech::write_domains_file(&data_dir, &settings.domains)?;
+        // 3. 生成含 ECH 区块的新 hosts → 临时文件。
+        let hosts_content = accelerator::read_hosts()?;
+        let new_hosts = accelerator::insert_ech_hosts_block(&hosts_content, &settings.domains);
+        let hosts_tmp = write_hosts_tmp(&new_hosts)?;
+        // 4. 一次提权：alias + hosts + CA 信任 + spawn daemon。
+        let binary = ech_platform::current_binary()?;
+        ech_platform::enable_elevated(&hosts_tmp, &ech_dir.join("ca.crt"), &data_dir, &binary)?;
+        // 5. 轮询探测引擎就绪（最多 8s；不回滚 —— 状态如实，可关可重试）。
+        let mut listening = false;
+        for _ in 0..16 {
+            tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+            if ech_daemon::probe_listening().await {
+                listening = true;
+                break;
+            }
+        }
+        if !listening {
+            let log = ech_dir.join("daemon.log").to_string_lossy().to_string();
+            settings.enabled = true;
+            ech::save_settings(&data_dir, &settings)?;
+            return Err(format!(
+                "加速已配置但引擎未在 8 秒内就绪（可能被安全软件拦截）。日志：{log}"
+            ));
+        }
+        settings.enabled = true;
+        ech::save_settings(&data_dir, &settings)?;
+    } else {
+        let pid = ech_daemon::read_pid(&ech_dir);
+        let hosts_content = accelerator::read_hosts()?;
+        let new_hosts = accelerator::remove_ech_hosts_block(&hosts_content);
+        let hosts_tmp = write_hosts_tmp(&new_hosts)?;
+        ech_platform::disable_elevated(pid, &hosts_tmp)?;
+        let _ = std::fs::remove_file(ech_dir.join("daemon.pid"));
+        settings.enabled = false;
+        ech::save_settings(&data_dir, &settings)?;
+    }
+    let mut status = ech_status_impl(&app);
+    status.listening = ech_daemon::probe_listening().await;
+    Ok(status)
+}
+
+/// 彻底卸载：关闭 + 从系统证书库删除本地 CA。
+#[tauri::command]
+pub async fn ech_uninstall(app: AppHandle) -> Result<EchStatus, String> {
+    let data_dir = ech_data_dir(&app);
+    let ech_dir = ech::ech_dir(&data_dir);
+    let pid = ech_daemon::read_pid(&ech_dir);
+    let hosts_content = accelerator::read_hosts()?;
+    let new_hosts = accelerator::remove_ech_hosts_block(&hosts_content);
+    let hosts_tmp = write_hosts_tmp(&new_hosts)?;
+    ech_platform::uninstall_elevated(pid, &hosts_tmp)?;
+    let _ = std::fs::remove_file(ech_dir.join("daemon.pid"));
+    // 删除全部证书（含 CA 私钥）——重装会生成新 CA。
+    for f in ["ca.crt", "ca.key", "server.crt", "server.key", "domains.hash"] {
+        let _ = std::fs::remove_file(ech_dir.join(f));
+    }
+    let mut settings = ech::load_settings(&data_dir);
+    settings.enabled = false;
+    ech::save_settings(&data_dir, &settings)?;
+    let mut status = ech_status_impl(&app);
+    status.listening = false;
+    Ok(status)
+}
+
+/// 诊断：探测各 DoH 端点对指定域名是否返回 ECH 配置。
+#[tauri::command]
+pub async fn ech_probe_doh(app: AppHandle, domain: String) -> Result<Vec<crate::models::MirrorTest>, String> {
+    let normalized = ech::normalize_domain(&domain)?;
+    let data_dir = ech_data_dir(&app);
+    let endpoints = ech::load_doh_endpoints(&data_dir);
+    Ok(ech::doh::probe_endpoints(&endpoints, &normalized).await)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

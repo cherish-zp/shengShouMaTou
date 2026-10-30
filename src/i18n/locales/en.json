@@ -497,6 +497,29 @@
       "oaButtonDesc": "Finds legal free full text when you hit a paywall",
       "arxivTitle": "arXiv",
       "arxivDesc": "Physics / math / CS preprints — free and legal downloads"
+    },
+    "ech": {
+      "title": "ECH Site Boost",
+      "description": "Locally forwards SNI-blocked sites (e.g. linux.do) over Encrypted Client Hello — no proxy needed. Enabling requires one admin approval (local certificate + hosts entry + local port listener); disabling restores everything.",
+      "running": "Running",
+      "stateRunning": "Engine listening on {{listen}}",
+      "stateIdle": "Engine not running",
+      "stateCerts": "Local certificate {{ready, select(true){ready} other{not generated}}}",
+      "stateHosts": "hosts takeover {{present, select(true){written} other{not written}}}",
+      "addPlaceholder": "Add a domain, e.g. linux.do (must support ECH)",
+      "add": "Add",
+      "addHint": "Each domain is probed for ECH availability (DoH must return an ech parameter); changes automatically re-sign the local certificate and hot-reload into the running engine.",
+      "domainAdded": "Added {{domain}} (DoH: {{endpoint}})",
+      "domainRejected": "Cannot add {{domain}}",
+      "noEchHint": "The domain publishes no ECH config, or no DoH endpoint returns one on this network (turn off your proxy and retry)",
+      "removeDomain": "Remove {{domain}}",
+      "uninstall": "Uninstall completely",
+      "uninstallHint": "Stops the engine, restores hosts and removes the local CA from the system trust store",
+      "uninstalledToast": "Uninstalled (hosts restored, local CA removed)",
+      "toggling": "Requesting administrator privileges (a password prompt may appear)…",
+      "enabledToast": "ECH boost enabled",
+      "disabledToast": "ECH boost disabled and hosts restored",
+      "failedToast": "ECH operation failed"
     }
   },
   "settings": {

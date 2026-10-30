@@ -4,6 +4,7 @@ mod brand;
 mod cloudflare;
 mod commands;
 mod diagnostics;
+mod ech;
 mod engine;
 mod forwarder;
 mod frp_deploy;
@@ -16,6 +17,32 @@ mod ssh;
 mod store;
 mod tray;
 mod util;
+
+/// ECH 加速守护进程入口（main.rs 检测到 `--ech-accel-daemon` 时调用）。
+/// 不初始化 Tauri —— 自建多线程 tokio 运行时直接跑反代引擎，进程以
+/// root/管理员身份由 UI 提权 spawn，退出码即进程退出码。
+pub fn ech_daemon_entry(data_dir: std::path::PathBuf) -> i32 {
+    let rt = match tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(rt) => rt,
+        Err(e) => {
+            eprintln!("[pier-ech] 构建异步运行时失败：{e}");
+            return 1;
+        }
+    };
+    match rt.block_on(ech::proxy::run_daemon(data_dir)) {
+        Ok(()) => {
+            eprintln!("[pier-ech] daemon 正常退出");
+            0
+        }
+        Err(e) => {
+            eprintln!("[pier-ech] daemon 失败：{e}");
+            1
+        }
+    }
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -102,6 +129,12 @@ pub fn run() {
             commands::accel_cancel_download,
             commands::accel_set_git_clone,
             commands::accel_set_download_dir,
+            commands::ech_status,
+            commands::ech_add_domain,
+            commands::ech_remove_domain,
+            commands::ech_set_enabled,
+            commands::ech_uninstall,
+            commands::ech_probe_doh,
         ])
         .build(tauri::generate_context!())
         .expect("error while running tauri application")

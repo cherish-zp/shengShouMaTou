@@ -447,3 +447,42 @@ pub struct AccelDone {
     #[serde(default)]
     pub cancelled: bool,
 }
+
+// ---------------------------------------------------------------------------
+// ECH 站点加速（v0.9.0）
+// ---------------------------------------------------------------------------
+
+/// ECH 加速总状态（真值优先：daemon 探测 + 文件存在性）。
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EchStatus {
+    /// settings 里的开关（意图）；实际是否在服务看 `listening`。
+    pub enabled: bool,
+    /// daemon 是否在监听 127.211.73.84:443（TCP 探测真值）。
+    pub listening: bool,
+    /// daemon 进程号（PID 文件，可能已死）。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pid: Option<u32>,
+    /// 本地证书（CA + leaf）是否就绪。
+    pub certs_ready: bool,
+    /// hosts 里是否已写入 ECH 区块。
+    pub hosts_present: bool,
+    /// 加速域名列表（= 本地证书 SAN + hosts 区块 + daemon 白名单）。
+    pub domains: Vec<String>,
+    /// 用户自定义 DoH 端点。
+    pub custom_doh: Vec<String>,
+    /// 监听摘要（诊断展示）。
+    pub listen: String,
+}
+
+/// 单个域名的 ECH 可用性预检结果（添加域名时返回）。
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EchDomainProbe {
+    pub domain: String,
+    /// DoH 能否拿到 ech 参数（无 = 该域名无法 ECH 加速）。
+    pub ech_available: bool,
+    /// 探测可用的 DoH 端点。
+    pub used_endpoint: Option<String>,
+    pub error: Option<String>,
+}

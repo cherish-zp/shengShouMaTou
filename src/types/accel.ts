@@ -63,3 +63,30 @@ export interface DownloadTask {
   path?: string;
   error?: string;
 }
+
+// ---------------------------------------------------------------------------
+// ECH 站点加速 (v0.9.0)
+// ---------------------------------------------------------------------------
+
+export interface EchStatus {
+  /** settings 里的开关（意图）；实际是否在服务看 listening。 */
+  enabled: boolean;
+  /** daemon 是否在监听 127.211.73.84:443（TCP 探测真值）。 */
+  listening: boolean;
+  pid?: number;
+  /** 本地证书（CA + leaf）是否就绪。 */
+  certsReady: boolean;
+  /** hosts 里是否已写入 ECH 区块。 */
+  hostsPresent: boolean;
+  domains: string[];
+  customDoh: string[];
+  listen: string;
+}
+
+export interface EchDomainProbe {
+  domain: string;
+  /** DoH 能否拿到 ech 参数（无 = 该域名无法 ECH 加速）。 */
+  echAvailable: boolean;
+  usedEndpoint?: string;
+  error?: string;
+}

@@ -11,6 +11,7 @@ import {
   GitBranch,
   Globe,
   LoaderCircle,
+  Lock,
   Plus,
   RefreshCw,
   Timer,
@@ -47,6 +48,7 @@ import { cn, copyText, errorMessage, formatBytes, randomId } from "@/lib/utils";
 import type {
   AccelStatus,
   DownloadTask,
+  EchStatus,
   MirrorSource,
   MirrorTest,
   RewriteOutcome,
@@ -124,12 +126,209 @@ export function AccelPage() {
 
       <div className="mt-8 flex flex-col gap-6">
         <HostsCard status={status} onStatus={setStatus} />
+        <EchCard />
         <MirrorsCard status={status} onStatus={setStatus} />
         <DownloaderCard status={status} tasks={tasks} setTasks={setTasks} />
         <GitCloneCard status={status} onStatus={setStatus} />
         <StudyCard />
       </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// ECH 站点加速 (v0.9.0)
+// ---------------------------------------------------------------------------
+
+function EchCard() {
+  const { t } = useTranslation();
+  const [status, setStatus] = useState<EchStatus | null>(null);
+  const [busy, setBusy] = useState<"toggle" | "uninstall" | null>(null);
+  const [newDomain, setNewDomain] = useState("");
+  const [adding, setAdding] = useState(false);
+
+  useEffect(() => {
+    api.echStatus().then(setStatus).catch((e) => toast.error(errorMessage(e)));
+  }, []);
+
+  async function toggle(enabled: boolean) {
+    setBusy("toggle");
+    try {
+      const next = await api.echSetEnabled(enabled);
+      setStatus(next);
+      toast.success(t(enabled ? "accel.ech.enabledToast" : "accel.ech.disabledToast"));
+    } catch (error) {
+      toast.error(t("accel.ech.failedToast"), { description: errorMessage(error) });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function uninstall() {
+    setBusy("uninstall");
+    try {
+      const next = await api.echUninstall();
+      setStatus(next);
+      toast.success(t("accel.ech.uninstalledToast"));
+    } catch (error) {
+      toast.error(t("accel.ech.failedToast"), { description: errorMessage(error) });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function addDomain() {
+    const domain = newDomain.trim();
+    if (!domain) return;
+    setAdding(true);
+    try {
+      const probe = await api.echAddDomain(domain);
+      if (probe.echAvailable) {
+        setNewDomain("");
+        setStatus(await api.echStatus());
+        toast.success(t("accel.ech.domainAdded", { domain: probe.domain, endpoint: probe.usedEndpoint ?? "" }));
+      } else {
+        toast.error(t("accel.ech.domainRejected", { domain: probe.domain }), {
+          description: probe.error ?? t("accel.ech.noEchHint"),
+        });
+      }
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function removeDomain(domain: string) {
+    try {
+      setStatus(await api.echRemoveDomain(domain));
+    } catch (error) {
+      toast.error(errorMessage(error));
+    }
+  }
+
+  const enabled = status?.enabled ?? false;
+  const listening = status?.listening ?? false;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <Lock className="size-4" strokeWidth={1.8} />
+          {t("accel.ech.title")}
+          {listening ? (
+            <Badge
+              variant="outline"
+              className="border-emerald-600/30 bg-emerald-600/10 text-[11px] text-emerald-700 dark:border-success/30 dark:bg-success/10 dark:text-success"
+            >
+              {t("accel.ech.running")}
+            </Badge>
+          ) : null}
+        </CardTitle>
+        <CardDescription>{t("accel.ech.description")}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {/* 状态摘要 */}
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <StateDot ok={listening} />
+          {listening
+            ? t("accel.ech.stateRunning", { listen: status?.listen ?? "" })
+            : t("accel.ech.stateIdle")}
+          <span className="opacity-50">·</span>
+          <StateDot ok={status?.certsReady ?? false} />
+          {t("accel.ech.stateCerts", { ready: status?.certsReady ?? false })}
+          <span className="opacity-50">·</span>
+          <StateDot ok={status?.hostsPresent ?? false} />
+          {t("accel.ech.stateHosts", { present: status?.hostsPresent ?? false })}
+        </div>
+
+        {/* 域名列表 */}
+        <div className="flex flex-wrap gap-1.5">
+          {(status?.domains ?? []).map((domain) => (
+            <span
+              key={domain}
+              className="inline-flex items-center gap-1.5 rounded-md border bg-muted/40 px-2 py-1 font-mono text-xs"
+            >
+              {domain}
+              <button
+                type="button"
+                aria-label={t("accel.ech.removeDomain", { domain })}
+                className="text-muted-foreground transition-colors hover:text-destructive"
+                onClick={() => void removeDomain(domain)}
+              >
+                <X className="size-3" />
+              </button>
+            </span>
+          ))}
+        </div>
+
+        {/* 添加域名 */}
+        <div className="grid grid-cols-[1fr_auto] gap-3">
+          <Input
+            value={newDomain}
+            onChange={(e) => setNewDomain(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && newDomain.trim() && !adding) void addDomain();
+            }}
+            placeholder={t("accel.ech.addPlaceholder")}
+            className="font-mono text-[13px]"
+            spellCheck={false}
+          />
+          <Button
+            variant="outline"
+            disabled={!newDomain.trim() || adding}
+            onClick={() => void addDomain()}
+          >
+            {adding ? <LoaderCircle className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
+            {t("accel.ech.add")}
+          </Button>
+        </div>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {t("accel.ech.addHint")}
+        </p>
+
+        {/* 操作区 */}
+        <div className="flex items-center justify-between gap-3">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground hover:text-destructive"
+            disabled={busy !== null}
+            onClick={() => void uninstall()}
+          >
+            {busy === "uninstall" ? (
+              <LoaderCircle className="size-3.5 animate-spin" />
+            ) : (
+              <Trash2 className="size-3.5" />
+            )}
+            {t("accel.ech.uninstall")}
+          </Button>
+          <div className="flex items-center gap-2">
+            {busy === "toggle" ? (
+              <span className="text-xs text-muted-foreground">{t("accel.ech.toggling")}</span>
+            ) : null}
+            <Switch
+              checked={enabled}
+              disabled={busy !== null}
+              onCheckedChange={(next) => void toggle(next)}
+              aria-label={t("accel.ech.title")}
+            />
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** 小状态圆点（绿=正常，灰=未就绪）。 */
+function StateDot({ ok }: { ok: boolean }) {
+  return (
+    <span
+      className={cn(
+        "inline-block size-1.5 rounded-full",
+        ok ? "bg-emerald-500 dark:bg-success" : "bg-muted-foreground/40",
+      )}
+    />
   );
 }
 
