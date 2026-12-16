@@ -650,6 +650,7 @@
     "downloading": "正在下载更新…",
     "readyToRestart": "更新已就绪，重启后生效",
     "restartNow": "重启并更新",
-    "checkFailed": "检查更新失败"
+    "checkFailed": "检查更新失败",
+    "downloadManually": "手动下载"
   }
 }

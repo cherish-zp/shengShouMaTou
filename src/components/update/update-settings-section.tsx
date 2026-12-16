@@ -4,6 +4,7 @@ import { Loader2, RefreshCw, RotateCcw, ArrowDownToLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { useAppUpdater } from "@/composables/use-app-updater";
+import { openDownloadPage } from "@/composables/use-app-updater";
 
 /** 设置页「检查更新」卡片：当前版本、手动检查、各阶段状态与操作。 */
 export function UpdateSettingsSection({
@@ -49,6 +50,15 @@ export function UpdateSettingsSection({
             )}
           </div>
           <div className="flex shrink-0 gap-2">
+            {state.phase === "error" && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void openDownloadPage()}
+              >
+                {t("update.downloadManually")}
+              </Button>
+            )}
             {state.phase === "available" && (
               <Button size="sm" onClick={() => void downloadAndInstall()}>
                 <ArrowDownToLine className="size-3.5" />

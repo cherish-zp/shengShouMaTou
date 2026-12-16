@@ -226,7 +226,6 @@ jobs:
           path: |
             src-tauri/target/*/release/bundle/dmg/*.dmg
             src-tauri/target/*/release/bundle/macos/*.app.tar.gz
-            src-tauri/target/release/bundle/msi/*.msi
             src-tauri/target/release/bundle/nsis/*.exe
             src-tauri/target/release/bundle/deb/*.deb
             src-tauri/target/release/bundle/rpm/*.rpm
@@ -361,7 +360,6 @@ jobs:
               ("darwin-x86_64-app", "_x64.app.tar.gz"),
               ("windows-x86_64", "_x64-setup.exe"),
               ("windows-x86_64-nsis", "_x64-setup.exe"),
-              ("windows-x86_64-msi", "_x64_en-US.msi"),
               ("linux-x86_64", "_amd64.AppImage"),
               ("linux-x86_64-appimage", "_amd64.AppImage"),
           ]

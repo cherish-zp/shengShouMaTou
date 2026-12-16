@@ -21,7 +21,7 @@
 │   → 新版本 → 底部横幅（版本/说明/立即更新/忽略此版本）       │
 │   → 下载（进度条）→ 「重启并更新」                          │
 │   macOS/Linux：官方原地替换 .app/AppImage + 自动重启        │
-│   Windows：NSIS 静默安装（passive）后自重启                 │
+│   Windows：NSIS 静默安装（passive，无需点击）→ /R 自重启  │
 └──────────────────────────────────────────────────────────┘
 ```
 
@@ -102,6 +102,23 @@ Gitee **常驻 `latest` release**（tag 名 `latest`，不存在则创建），�
 - 「忽略此版本」存 localStorage；token 永不落盘（keychain/SQLite）
 - 下载进度：`downloadAndInstall(cb)` 的 Started/Progress/Finished 事件驱动
 - UI：底部横幅四态（可用/下载中/待重启/错误）+ 设置页「关于与更新」卡片
+
+### 3.1 Windows 安装模式（避免「手动点下一步」）
+
+- `tauri.conf.json` 显式配置 `plugins.updater.windows.installMode`：
+  - `passive`（本项目采用）：安装器以 `/P /UPDATE /R` 运行——只显示小进度窗、
+    **无需任何点击**，装完由 `/R` 自动拉起新版本；
+  - `quiet`：`/S` 全静默（无任何窗口）；
+  - `basicUi`：**会弹安装向导要求点「下一步」，禁止使用**。
+- **Windows 只产 NSIS（`bundle.targets` 不含 `msi`）**：updater 的 MSI 路径走
+  `msiexec /i ... /passive`，而 Tauri MSI 是 perMachine 安装，每次更新都弹 UAC；
+  用户拒绝/失败后只能手动跑安装包——这就是「下载了 exe 却要自己点下一步」的
+  常见来源。移除 MSI 后，旧的 MSI 安装用户会 fallback 到 `windows-x86_64` 键
+  （setup.exe），插件按**下载文件内容**判定为 NSIS 并走静默路径。
+- latest.json 不生成 `windows-x86_64-msi` 键；平台键匹配顺序：
+  `windows-{arch}-{nsis|msi}` → `windows-{arch}`（见插件 `get_urls`）。
+- 安装器自动启动失败时，更新面板的 error 态提供「手动下载」兜底按钮
+  （打开 Gitee 发布页）。
 
 ## 4. 发版清单（Checklist）
 

@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowDownToLine, Loader2, RefreshCw, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { useAppUpdater } from "@/composables/use-app-updater";
+import { useAppUpdater, openDownloadPage } from "@/composables/use-app-updater";
 
 /**
  * Auto-update banner: floats at the bottom of the main window whenever the
@@ -37,8 +37,16 @@ export function UpdateBanner() {
           </span>
           <Button
             size="sm"
+            variant="outline"
+            className="shrink-0"
+            onClick={() => void openDownloadPage()}
+          >
+            {t("update.downloadManually")}
+          </Button>
+          <Button
+            size="sm"
             variant="ghost"
-            className="ml-auto shrink-0"
+            className="shrink-0"
             onClick={dismissError}
           >
             <X className="size-3.5" />

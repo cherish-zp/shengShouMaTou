@@ -650,6 +650,7 @@
     "downloading": "Downloading update…",
     "readyToRestart": "Update ready — restart to apply",
     "restartNow": "Restart & update",
-    "checkFailed": "Failed to check for updates"
+    "checkFailed": "Failed to check for updates",
+    "downloadManually": "Download manually"
   }
 }
