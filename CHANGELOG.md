@@ -5,6 +5,34 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本 2.0.0](https://semver.org/lang/zh-CN/)。
 
+## [0.9.0] - 2026-12-16
+
+### Added
+- **开发者网络加速**（新「加速」页）：GitHub hosts 优选（GitHub520 多渠道拉取、
+  标记区块写入、一键还原）；镜像源管理（内置 + 自定义 + 并发测速）；加速下载器
+  （镜像优先直连兜底多源回退，进度事件 + 取消）；git clone 全局镜像改写
+  （默认关、可还原）；arXiv 学习导航（NSTL 文献传递、Unpaywall、DOAJ 等合法渠道）。
+- **ECH 站点加速**（M5）：SNI 阻断站点（如 linux.do）免代理直连——RFC 8484 wire
+  DoH 取 ECHConfig（多端点 failover + TTL 缓存）、本地 TLS 终结 + hyper 反代、
+  rustls 原生 ECH 强制出站、三平台一次提权完成 alias/hosts/证书信任/daemon；
+  加速页新增 ECH 卡片（状态徽标/域名管理/彻底卸载/日志指引）。
+- 更新失败时提供「手动下载」入口（打开 Gitee 发布页），覆盖安装器被安全软件
+  拦截等极端情况。
+
+### Changed
+- **Windows 自动更新改为全自动**：Windows 更新包只提供 NSIS 安装器（移除 MSI
+  产物与 `windows-x86_64-msi` 清单键），安装器以 `passive` 模式
+  （`/P /UPDATE /R`）运行——只显示进度窗、无需任何点击，装完自动重启。
+  此前从 MSI 安装的用户更新时会弹 UAC 并可能失败，只能手动运行安装包。
+- `plugins.updater.windows.installMode` 显式配置为 `passive`（与插件默认一致，
+  防止未来默认值变化）。
+- 新建隧道表单「名称/主机/端口」合并为一行三列，精简表单高度。
+
+### Fixed
+- 老 MSI 安装用户：清单不再提供 msi 键后，updater 回退到 `windows-x86_64`
+  （setup.exe），按下载文件内容识别为 NSIS 并走静默安装；首次更新会迁移到
+  用户级安装目录（旧 MSI 版本可手动卸载一次）。
+
 ## [0.7.0] - 2026-10-11
 
 ### Added
