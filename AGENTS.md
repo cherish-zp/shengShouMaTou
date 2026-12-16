@@ -50,6 +50,8 @@ GitHub Release 自动发布 → sync-gitee 同步附件（需 GITEE_TOKEN，未�
 - CI 的 sync-gitee job 在跨境网络下**经常挂死**（>50 分钟不结束），不要干等：
   核对 6 个主 job 全绿后，本机跑 sync 脚本补传 → 按名字去重（挂死的 CI job 可能
   并发上传造成重复附件，用 `DELETE /releases/{id}/attach_files/{file_id}` 删多出的）。
+  另外 CI 会把 latest.json 传成怪名「圣手码头latest.json」，补传后删掉它，
+  只保留标准名 `latest.json`。
 - GitHub 直连大文件（83MB AppImage）在国内可能只有几 KB/s：先用 gh-proxy.com
   等镜像把缺失文件预下载到 `dist-gitee-sync/`（Gitee 命名：`圣手码头…` 前缀），
   脚本会按「本地大小 == GitHub asset size」复用缓存，不再重新下载。
