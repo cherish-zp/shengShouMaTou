@@ -52,21 +52,27 @@ fi
 echo "Gitee release id: ${RELEASE_ID}"
 
 # 3) 幂等补传：只下载 Gitee 缺失的附件
-rm -rf "$WORK" && mkdir -p "$WORK"
+#    本地缓存复用：GitHub 直连大文件（如 83MB AppImage）在国内可能只有几 KB/s，
+#    已存在且大小与 GitHub asset 一致的本地文件直接跳过下载。
+mkdir -p "$WORK"
 EXISTING=$(curl -sf "${API}/releases/${RELEASE_ID}/attach_files?access_token=${GITEE_TOKEN}&per_page=100" \
   | python3 -c 'import json,sys; [print(a["name"]) for a in json.load(sys.stdin)]' || true)
 
 echo "$META" | python3 -c '
 import json, sys
 for a in json.load(sys.stdin)["assets"]:
-    print(a["name"] + "\t" + a["browser_download_url"])' | while IFS=$'\t' read -r NAME URL; do
+    print(a["name"] + "\t" + a["browser_download_url"] + "\t" + str(a["size"]))' | while IFS=$'\t' read -r NAME URL SIZE; do
   GNAME="$NAME"
   case "$GNAME" in ShengShouMaTou*) GNAME="${DISPLAY}${GNAME#ShengShouMaTou}";; esac
   if printf '%s\n' "$EXISTING" | grep -qx "$GNAME"; then
     echo "skip existing: $GNAME"; continue
   fi
-  echo "download $NAME ..."
-  curl -sfL --retry 3 --max-time 1800 -o "$WORK/$GNAME" "$URL"
+  if [ -f "$WORK/$GNAME" ] && [ "$(wc -c < "$WORK/$GNAME" | tr -d ' ')" = "$SIZE" ]; then
+    echo "reuse local: $GNAME"
+  else
+    echo "download $NAME ..."
+    curl -sfL --retry 3 --max-time 1800 -o "$WORK/$GNAME" "$URL"
+  fi
   echo "upload $GNAME ..."
   for i in 1 2 3 4 5; do
     # shellcheck disable=SC2086
