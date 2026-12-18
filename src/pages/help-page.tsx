@@ -14,16 +14,25 @@ export function HelpPage() {
       icon: KeyRound,
       title: t("help.step1Title"),
       body: t("help.step1Body"),
+      images: [
+        { src: "/help/cf-token/step1-create.png", alt: t("help.step1Title") },
+        { src: "/help/cf-token/step1-policy-menu.png", alt: t("help.step1Title") },
+      ],
     },
     {
       icon: MousePointerClick,
       title: t("help.step2Title"),
       body: t("help.step2Body"),
+      images: [{ src: "/help/cf-token/step2-account-perm.png", alt: t("help.step2Title") }],
     },
     {
       icon: Rocket,
       title: t("help.step3Title"),
       body: t("help.step3Body"),
+      images: [
+        { src: "/help/cf-token/step3-zone-perm.png", alt: t("help.step3Title") },
+        { src: "/help/cf-token/step4-summary.png", alt: t("help.step3Title") },
+      ],
     },
   ];
 
@@ -81,15 +90,16 @@ export function HelpPage() {
         {t("help.getTokenTitle")}
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">{t("help.getTokenSubtitle")}</p>
+      <p className="mt-1 text-xs text-muted-foreground/80">{t("help.screenshotsNote")}</p>
 
       <div className="mt-4 space-y-3">
-        {steps.map(({ icon: Icon, title, body }, i) => (
+        {steps.map(({ icon: Icon, title, body, images }, i) => (
           <Card key={i}>
             <CardContent className="flex items-start gap-4 p-4">
               <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent">
                 <Icon className="size-[18px] text-accent-foreground" strokeWidth={1.8} />
               </div>
-              <div className="min-w-0 space-y-1.5">
+              <div className="min-w-0 flex-1 space-y-1.5">
                 <p className="font-medium">
                   <span className="mr-2 inline-flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
                     {i + 1}
@@ -104,6 +114,23 @@ export function HelpPage() {
                       {t("help.openTokenPage")}
                     </a>
                   </Button>
+                )}
+                {images.length > 0 && (
+                  <div className="mt-2 grid grid-cols-1 gap-2">
+                    {images.map((img) => (
+                      <div
+                        key={img.src}
+                        className="overflow-hidden rounded-lg border bg-muted/30"
+                      >
+                        <img
+                          src={img.src}
+                          alt={img.alt}
+                          loading="lazy"
+                          className="block w-full"
+                        />
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
             </CardContent>
